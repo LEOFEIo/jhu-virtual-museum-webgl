@@ -1,0 +1,51 @@
+name: Deploy Unity WebGL to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout WebGL site
+        uses: actions/checkout@v6
+        with:
+          lfs: true
+
+      - name: Reassemble Unity WebGL data
+        shell: bash
+        run: cat Build/WebGL.data.parts/WebGL.data.unityweb.part-* > Build/WebGL.data.unityweb
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Verify Unity WebGL payload
+        shell: bash
+        run: |
+          test -f index.html
+          test -s Build/WebGL.loader.js
+          test -s Build/WebGL.data.unityweb
+          test -s Build/WebGL.wasm.unityweb
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
